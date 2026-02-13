@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Anika Pick Your Lens</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Serif+Display:ital@0;1&family=Syne:wght@400;700;800&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f5f0ff; --surface: #ede6ff; --border: #c8b8f0;
+    --rose: #d946a8; --violet: #7c3aed; --periwinkle: #4f6ef7;
+    --sky: #3b82f6; --lilac: #8b5cf6; --muted: #6b5b9a; --text: #1e1040;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-serif: 'DM Serif Display', serif;
+    --font-sans: 'Syne', sans-serif;
+    --font-body: 'Instrument Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 16px; line-height: 1.6; overflow-x: hidden; cursor: none; transition: background 0.5s ease; }
+  .cursor { width: 12px; height: 12px; background: var(--rose); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9999; transition: transform 0.15s ease, background 0.4s ease; transform: translate(-50%, -50%); }
+  .cursor-ring { width: 36px; height: 36px; border: 1px solid rgba(244,114,182,0.35); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9998; transition: transform 0.35s ease; transform: translate(-50%, -50%); }
+  .noise-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 1000; opacity: 0.025; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E"); }
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 1.25rem 8vw; display: flex; align-items: center; justify-content: space-between; background: rgba(245,240,255,0.92); backdrop-filter: blur(16px); border-bottom: 1px solid transparent; transition: border-color 0.3s; }
+  nav.scrolled { border-bottom-color: var(--border); }
+  .nav-logo { font-family: var(--font-display); font-size: 1.4rem; color: var(--text); letter-spacing: 0.05em; }
+  .nav-logo span { color: var(--rose); }
+  .nav-back { font-family: var(--font-sans); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); cursor: none; background: none; border: none; transition: color 0.2s; display: none; }
+  .nav-back.visible { display: block; }
+  #hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 6vw 8vw; position: relative; overflow: hidden; }
+  #hero::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 50% at 80% 20%, rgba(124,58,237,0.1) 0%, transparent 70%), radial-gradient(ellipse 40% 60% at 10% 80%, rgba(217,70,168,0.1) 0%, transparent 70%), radial-gradient(ellipse 50% 40% at 50% 50%, rgba(79,110,247,0.06) 0%, transparent 70%); pointer-events: none; }
+  .hero-eyebrow { font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: var(--rose); margin-bottom: 1.5rem; opacity: 0; animation: fadeUp 0.6s 0.2s forwards; }
+  .hero-name { font-family: var(--font-display); font-size: clamp(5rem, 16vw, 14rem); line-height: 0.92; letter-spacing: -0.01em; color: var(--text); opacity: 0; animation: fadeUp 0.7s 0.4s forwards; }
+  .hero-name span { color: var(--rose); }
+  .hero-tagline { font-family: var(--font-serif); font-style: italic; font-size: clamp(1.1rem, 2.5vw, 1.8rem); color: var(--muted); margin-top: 1.5rem; max-width: 600px; opacity: 0; animation: fadeUp 0.7s 0.65s forwards; }
+  .hero-tagline em { color: var(--sky); font-style: normal; }
+  .hero-intro { margin-top: 2rem; font-size: clamp(0.95rem, 1.4vw, 1.1rem); color: #3d2e6e; max-width: 520px; opacity: 0; animation: fadeUp 0.7s 0.85s forwards; line-height: 1.7; }
+  .scroll-prompt { margin-top: 3rem; display: flex; align-items: center; gap: 0.75rem; font-family: var(--font-sans); font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); opacity: 0; animation: fadeUp 0.6s 1.1s forwards; }
+  .scroll-line { width: 40px; height: 1px; background: var(--muted); animation: expandLine 1.2s 1.3s ease-out both; }
+  #lens-picker { padding: 6vw 8vw; position: relative; }
+  #lens-picker::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 50% 60% at 0% 50%, rgba(217,70,168,0.07) 0%, transparent 70%), radial-gradient(ellipse 50% 60% at 100% 50%, rgba(79,110,247,0.07) 0%, transparent 70%); }
+  .section-label { font-family: var(--font-sans); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rose); margin-bottom: 1rem; }
+  .lens-heading { font-family: var(--font-display); font-size: clamp(2.5rem, 6vw, 5rem); line-height: 1; color: var(--text); margin-bottom: 0.5rem; }
+  .lens-sub { font-family: var(--font-serif); font-style: italic; color: var(--muted); font-size: 1.05rem; margin-bottom: 3rem; }
+  .lens-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+  .lens-card { border: 1px solid var(--border); border-radius: 4px; padding: 2rem 1.75rem; cursor: none; transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease; position: relative; overflow: hidden; background: #ede6ff; }
+  .lens-card::after { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: var(--card-accent, var(--rose)); transform: scaleX(0); transform-origin: left; transition: transform 0.3s ease; }
+  .lens-card:hover { transform: translateY(-4px); background: #e8deff; }
+  .lens-card:hover::after { transform: scaleX(1); }
+  .lens-card:hover .lens-arrow { transform: translateX(4px); }
+  .lens-icon { font-size: 2rem; margin-bottom: 1rem; }
+  .lens-title { font-family: var(--font-sans); font-size: 1.1rem; font-weight: 800; color: var(--text); margin-bottom: 0.35rem; }
+  .lens-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.5; margin-bottom: 1rem; }
+  .lens-arrow { font-size: 0.85rem; color: var(--card-accent, var(--rose)); font-family: var(--font-sans); font-weight: 700; letter-spacing: 0.1em; transition: transform 0.2s ease; }
+  .pane { display: none; padding: 6vw 8vw; }
+  .pane.visible { display: block; animation: fadeIn 0.4s ease; }
+  .contact-section { margin-top: 5rem; padding: 3rem; border: 1px solid var(--border); border-radius: 4px; background: linear-gradient(135deg, #f0ebff 0%, #ede6ff 60%, #e8deff 100%); position: relative; overflow: hidden; }
+  .contact-section::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--rose), var(--violet), var(--periwinkle), transparent); }
+  .contact-eyebrow { font-family: var(--font-sans); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rose); margin-bottom: 0.75rem; }
+  .contact-heading { font-family: var(--font-display); font-size: clamp(2.5rem, 5vw, 4.5rem); line-height: 1; color: var(--text); margin-bottom: 1.5rem; }
+  .contact-heading span { color: var(--rose); }
+  .contact-links { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+  .contact-link { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-sans); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; padding: 0.7rem 1.4rem; border-radius: 2px; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+  .contact-link:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
+  .contact-link.primary { background: var(--rose); color: #fff; }
+  .contact-link.outline { background: transparent; color: var(--violet); border: 1px solid var(--violet); }
+  .contact-divider { width: 1px; height: 30px; background: var(--border); display: inline-block; margin: 0 0.25rem; }
+  .corp-hero { border: 1px solid var(--border); border-radius: 4px; padding: 3rem; background: linear-gradient(135deg, #f0ebff 0%, #ede6ff 50%, #ede6ff 100%); margin-bottom: 3rem; position: relative; overflow: hidden; }
+  .corp-hero::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--rose), var(--violet), var(--periwinkle), transparent); }
+  .corp-hero::before { content: attr(data-watermark); position: absolute; right: -20px; top: 50%; transform: translateY(-50%) rotate(90deg); font-family: var(--font-display); font-size: 6rem; color: rgba(124,58,237,0.07); letter-spacing: 0.05em; pointer-events: none; white-space: nowrap; }
+  .badge { display: inline-block; font-family: var(--font-sans); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; background: linear-gradient(90deg, var(--rose), var(--violet)); color: #fff; padding: 0.3rem 0.75rem; border-radius: 2px; margin-bottom: 1.25rem; }
+  .corp-name { font-family: var(--font-display); font-size: clamp(3rem, 7vw, 6rem); line-height: 1; color: var(--text); margin-bottom: 0.75rem; }
+  .corp-role { font-family: var(--font-serif); font-style: italic; font-size: 1.2rem; color: var(--muted); }
+  .content-section { margin-bottom: 3.5rem; }
+  .content-section h2 { font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.8rem); color: var(--text); margin-bottom: 0.25rem; line-height: 1; }
+  .section-divider { width: 40px; height: 2px; background: var(--rose); margin-bottom: 1.5rem; }
+  .timeline { list-style: none; }
+  .timeline-item { border-left: 1px solid var(--border); padding: 0 0 2.5rem 2rem; position: relative; }
+  .timeline-item:last-child { padding-bottom: 0; }
+  .timeline-item::before { content: ''; position: absolute; left: -5px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--rose); }
+  .timeline-period { font-family: var(--font-sans); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--rose); margin-bottom: 0.3rem; }
+  .timeline-title { font-family: var(--font-sans); font-weight: 800; font-size: 1.05rem; color: var(--text); margin-bottom: 0.15rem; }
+  .timeline-co { font-size: 0.82rem; color: var(--muted); margin-bottom: 0.75rem; }
+  .timeline-bullets { list-style: none; }
+  .timeline-bullets li { font-size: 0.88rem; color: #3d2e6e; line-height: 1.65; padding-left: 1.1rem; position: relative; margin-bottom: 0.4rem; }
+  .timeline-bullets li::before { content: '↳'; position: absolute; left: 0; color: var(--rose); font-size: 0.75rem; top: 2px; }
+  .think-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+  .think-card { border: 1px solid var(--border); border-radius: 4px; padding: 1.5rem; background: #ede6ff; transition: border-color 0.2s ease, transform 0.2s ease; }
+  .think-card:hover { border-color: var(--rose); transform: translateY(-3px); }
+  .think-num { font-family: var(--font-display); font-size: 2.5rem; color: rgba(124,58,237,0.15); line-height: 1; margin-bottom: 0.5rem; }
+  .think-text { font-size: 0.92rem; color: #4a3a7a; line-height: 1.55; font-family: var(--font-body); }
+  .think-text strong { color: var(--rose); font-weight: 600; }
+  .matrix-container { border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .matrix-row { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); }
+  .matrix-row:last-child { border-bottom: none; }
+  .matrix-row.header { background: var(--surface); }
+  .matrix-cell { padding: 1rem 1.5rem; border-right: 1px solid var(--border); font-size: 0.88rem; color: #3d2e6e; }
+  .matrix-cell:last-child { border-right: none; }
+  .matrix-row.header .matrix-cell { font-family: var(--font-sans); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--rose); }
+  .matrix-cell .highlight { color: var(--text); font-weight: 600; }
+  .matrix-cell .tag { display: inline-block; background: rgba(124,58,237,0.12); color: var(--lilac); font-size: 0.72rem; font-family: var(--font-sans); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.15rem 0.5rem; border-radius: 2px; margin-top: 0.35rem; }
+  .hire-box { border: 1px solid var(--border); border-radius: 4px; padding: 2.5rem; background: #ede6ff; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+  .hire-col h3 { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--violet); margin-bottom: 1rem; }
+  .hire-col.good h3 { color: var(--periwinkle); }
+  .hire-list { list-style: none; }
+  .hire-list li { font-size: 0.87rem; color: #3d2e6e; line-height: 1.65; padding-left: 1.3rem; position: relative; margin-bottom: 0.5rem; }
+  .hire-list li::before { position: absolute; left: 0; }
+  .hire-col.good .hire-list li::before { content: '✓'; color: var(--periwinkle); }
+  .hire-col.real .hire-list li::before { content: '×'; color: var(--rose); }
+  #pane-creative { position: relative; overflow: hidden; }
+  .creative-hero { padding: 3.5rem; border: 1px solid #c8b8f0; border-radius: 6px; background: linear-gradient(135deg, rgba(192,38,211,0.07) 0%, rgba(240,235,255,0.97) 50%, rgba(37,99,235,0.05) 100%); margin-bottom: 2.5rem; display: flex; flex-direction: column; gap: 1rem; position: relative; overflow: hidden; }
+  .creative-hero::before { content: 'CREATIVE'; position: absolute; right: -30px; top: 50%; transform: translateY(-50%) rotate(90deg); font-family: var(--font-display); font-size: 7rem; color: rgba(192,38,211,0.06); letter-spacing: 0.1em; pointer-events: none; white-space: nowrap; }
+  .creative-hero::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, #c026d3, #7c3aed, #2563eb, transparent); }
+  .crtv-name { font-family: var(--font-display); font-size: clamp(3.5rem, 8vw, 7rem); line-height: 0.95; background: linear-gradient(135deg, #1e1040 0%, #c026d3 50%, #2563eb 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .crtv-meta { font-family: var(--font-serif); font-style: italic; font-size: 1.1rem; background: linear-gradient(90deg, #c026d3, #2563eb); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  #pane-creative .badge { background: linear-gradient(90deg, #c026d3, #7c3aed, #2563eb); }
+  #pane-creative .content-section h2 { background: linear-gradient(135deg, #1e1040 0%, #c026d3 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  #pane-creative .section-divider { background: linear-gradient(90deg, #c026d3, #7c3aed, #2563eb, transparent); width: 80px; height: 2px; }
+  .memory-strip { border: 1px solid #c8b8f0; border-radius: 6px; padding: 2.5rem; background: linear-gradient(135deg, rgba(192,38,211,0.05), rgba(37,99,235,0.04)); position: relative; overflow: hidden; margin-bottom: 2.5rem; }
+  .memory-strip::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #c026d3, #2563eb); }
+  .memory-strip-label { font-family: var(--font-sans); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: #c026d3; margin-bottom: 0.75rem; }
+  .memory-strip-heading { font-family: var(--font-display); font-size: clamp(1.8rem, 3.5vw, 3rem); line-height: 1; color: var(--text); margin-bottom: 1rem; }
+  .memory-strip p { font-size: 0.92rem; color: #4a3a7a; line-height: 1.72; max-width: 680px; }
+  .memory-strip p + p { margin-top: 0.75rem; }
+  .memory-frames { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem; }
+  .frame-tag { font-family: var(--font-sans); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.4rem 0.9rem; border-radius: 2px; border: 1px solid #c8b8f0; color: #7c3aed; background: rgba(124,58,237,0.05); }
+  .cv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+  .cv-card { border: 1px solid var(--border); border-radius: 4px; padding: 1.5rem; background: #ede6ff; }
+  .cv-card-label { font-family: var(--font-sans); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem; }
+  .cv-card-title { font-family: var(--font-sans); font-weight: 800; font-size: 1rem; color: var(--text); margin-bottom: 0.1rem; }
+  .cv-card-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.9rem; }
+  .human-intro { font-family: var(--font-serif); font-style: italic; font-size: clamp(1.2rem, 2.5vw, 1.8rem); color: #3d2e6e; max-width: 640px; line-height: 1.65; margin-bottom: 3rem; }
+  .human-intro em { color: var(--lilac); font-style: normal; }
+  .sub-nav { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 2.5rem; }
+  .sub-tab { font-family: var(--font-sans); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; background: none; border: 1px solid var(--border); color: var(--muted); padding: 0.5rem 1.1rem; border-radius: 2px; cursor: none; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+  .sub-tab:hover { border-color: var(--rose); color: var(--rose); }
+  .sub-tab.active { background: var(--rose); color: #f5f0ff; border-color: var(--rose); }
+  .sub-pane { display: none; }
+  .sub-pane.visible { display: block; animation: fadeIn 0.35s ease; }
+  p.body-text { font-size: 0.92rem; color: #3d2e6e; line-height: 1.72; max-width: 700px; margin-bottom: 1rem; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes expandLine { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  @media (max-width: 768px) {
+    body { cursor: auto; } .cursor, .cursor-ring { display: none; }
+    nav { padding: 1rem 6vw; } #hero, #lens-picker, .pane { padding: 10vw 6vw; }
+    .corp-hero, .creative-hero { padding: 2rem; } .hire-box { grid-template-columns: 1fr; }
+    .contact-links { flex-direction: column; align-items: flex-start; } .contact-divider { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="noise-overlay"></div>
+<div class="cursor" id="cur"></div>
+<div class="cursor-ring" id="ring"></div>
+<nav id="navbar">
+  <div class="nav-logo">A<span>.</span></div>
+  <div style="display:flex;align-items:center;gap:1.25rem;">
+    <a href="mailto:anikaaaa08@gmail.com" style="font-family:var(--font-sans);font-size:0.72rem;font-weight:700;letter-spacing:0.1em;color:var(--rose);text-decoration:none;border-bottom:1px solid rgba(217,70,168,0.35);padding-bottom:1px;">anikaaaa08@gmail.com</a>
+    <button class="nav-back" id="backBtn" onclick="goBack()">← back to lenses</button>
+  </div>
+</nav>
+
+<section id="hero">
+  <p class="hero-eyebrow">Open if you're a recruiter</p>
+  <h1 class="hero-name">Hi, I'm<br><span>Anika.</span></h1>
+  <p class="hero-tagline">22. <em>Ambitious.</em> Based in Bangalore.</p>
+  <p class="hero-intro">Most 22-year-olds are still figuring out if they're a mature adult or mentally still a teenager with responsibilities. I've been the single point of contact for some of the most demanding corporate clients in the room. And they keep calling me back. Now I'm looking for the role that matches the energy.</p>
+  <div class="scroll-prompt" style="margin-top:3rem;"><span class="scroll-line"></span>scroll to pick your lens</div>
+</section>
+
+<section id="lens-picker">
+  <p class="section-label">Choose your filter</p>
+  <h2 class="lens-heading">How would you<br>like to know me?</h2>
+  <p class="lens-sub">Same person, different angle. Pick one.</p>
+  <div class="lens-grid">
+    <div class="lens-card" style="--card-accent:#d946a8;" onclick="openPane('corp')">
+      <div class="lens-icon">⚡</div>
+      <div class="lens-title">The Perfect Employee</div>
+      <div class="lens-desc">Numbers, processes, performance. The full corporate breakdown.</div>
+      <div class="lens-arrow">View →</div>
+    </div>
+    <div class="lens-card" style="--card-accent:#c026d3;" onclick="openPane('creative')">
+      <div class="lens-icon">🎬</div>
+      <div class="lens-title">The Creative</div>
+      <div class="lens-desc">Campaigns, content, videos. How I see the world and document it.</div>
+      <div class="lens-arrow">View →</div>
+    </div>
+    <div class="lens-card" style="--card-accent:#7c3aed;" onclick="openPane('human')">
+      <div class="lens-icon">✶</div>
+      <div class="lens-title">The Human</div>
+      <div class="lens-desc">Jammu girl, Bangalore life, and the stuff that drives me.</div>
+      <div class="lens-arrow">View →</div>
+    </div>
+    <div class="lens-card" style="--card-accent:#4f6ef7;" onclick="openPane('strategist')">
+      <div class="lens-icon">🧩</div>
+      <div class="lens-title">The Strategist</div>
+      <div class="lens-desc">How I think, how I build, how I fix things before they break.</div>
+      <div class="lens-arrow">View →</div>
+    </div>
+  </div>
+  <div class="contact-section" style="margin-top:4rem;">
+    <p class="contact-eyebrow">Let's connect</p>
+    <h2 class="contact-heading">Want to work<br><span>together?</span></h2>
+    <div class="contact-links">
+      <a class="contact-link primary" href="mailto:anikaaaa08@gmail.com">✉️ anikaaaa08@gmail.com</a>
+      <div class="contact-divider"></div>
+      <a class="contact-link outline" href="mailto:anikaaaa08@gmail.com?subject=Let's Work Together">📬 Open Mailbox</a>
+    </div>
+  </div>
+</section>
+
+<!-- EMPLOYEE -->
+<section class="pane" id="pane-corp">
+  <div class="corp-hero" data-watermark="THE EMPLOYEE">
+    <span class="badge">Senior Associate · Account Manager</span>
+    <h2 class="corp-name">The Perfect<br>Employee.</h2>
+    <p class="corp-role">Actually, the ideal one. There's a difference.</p>
+  </div>
+  <div class="sub-nav">
+    <button class="sub-tab active" onclick="switchTab('corp','journey')">My Journey</button>
+    <button class="sub-tab" onclick="switchTab('corp','think')">How I Think</button>
+    <button class="sub-tab" onclick="switchTab('corp','matrix')">The Employee You Want</button>
+    <button class="sub-tab" onclick="switchTab('corp','ideal')">Why Ideal &gt; Perfect</button>
+  </div>
+  <div class="sub-pane visible" id="corp-journey">
+    <div class="content-section">
+      <h2>My Full-Time Corporate Journey</h2>
+      <div class="section-divider"></div>
+      <ul class="timeline">
+        <li class="timeline-item">
+          <p class="timeline-period">Current Role</p>
+          <p class="timeline-title">Senior Associate · Account Manager</p>
+          <p class="timeline-co">Visit Health, Bengaluru</p>
+          <ul class="timeline-bullets">
+            <li>Core member of the Corporate BU vertical, managing the company's most complex and high-value client relationships as the single point of contact.</li>
+            <li>Led end-to-end account management for a ₹20 Cr portfolio across 10+ corporate brands, translating client objectives into engagement strategies and delivering 80+ integrated online and on-ground corporate wellness campaigns, including speaker sessions, health camps, Zumba classes, wellness fairs, and stepathons.</li>
+            <li>Designed reporting frameworks that reduced escalations by 70% and improved operational efficiency by 45%.</li>
+            <li>Achieved a 99% on-time delivery rate across all workstreams.</li>
+          </ul>
+        </li>
+        <li class="timeline-item">
+          <p class="timeline-period">Jun 2023 – Jul 2023</p>
+          <p class="timeline-title">Intern · Digital Marketing & Sales</p>
+          <p class="timeline-co">Lifex.Cloud, Bengaluru</p>
+          <ul class="timeline-bullets"><li>Planned and executed digital marketing campaigns supporting lead generation and client acquisition.</li></ul>
+        </li>
+        <li class="timeline-item">
+          <p class="timeline-period">Jan 2023 – Mar 2023</p>
+          <p class="timeline-title">Community Intern</p>
+          <p class="timeline-co">Pushstart Media Network, Mumbai</p>
+          <ul class="timeline-bullets"><li>Managed social media campaigns for a community of 25,000+ members.</li></ul>
+        </li>
+        <li class="timeline-item">
+          <p class="timeline-period">Jan 2022 – Jun 2022</p>
+          <p class="timeline-title">Junior Manager · Outgoing Corporate Sector</p>
+          <p class="timeline-co">AIESEC Mumbai</p>
+          <ul class="timeline-bullets"><li>Conducted market research identifying 100+ corporate opportunities and led 50+ client interactions.</li></ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+  <div class="sub-pane" id="corp-think">
+    <div class="content-section">
+      <h2>How I Approach Work</h2>
+      <div class="section-divider"></div>
+      <div class="think-grid">
+        <div class="think-card"><div class="think-num">01</div><div class="think-text"><strong>I learn fast, then I own it.</strong><br>My manager gave me increasing responsibility within months because I didn't just absorb it. I applied and pushed it forward.</div></div>
+        <div class="think-card"><div class="think-num">02</div><div class="think-text"><strong>I communicate before things break.</strong><br>99% on-time delivery isn't luck. I flag dependencies early and don't let problems age.</div></div>
+        <div class="think-card"><div class="think-num">03</div><div class="think-text"><strong>Feedback lands with me.</strong><br>When told I was over-relying on validation, I didn't get defensive. I built a different habit entirely.</div></div>
+        <div class="think-card"><div class="think-num">04</div><div class="think-text"><strong>I do the unglamorous work too.</strong><br>CRM hygiene. Reporting cadences. SOP documentation. The stuff that keeps everything else standing.</div></div>
+        <div class="think-card"><div class="think-num">05</div><div class="think-text"><strong>Cross-functional is my native language.</strong><br>Product, ops, design, marketing, project teams. I build trust before I need a favour.</div></div>
+        <div class="think-card"><div class="think-num">06</div><div class="think-text"><strong>I show up for people, not just projects.</strong><br>Mentored a new joiner through the Buddy Manager program while managing my full account load.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="sub-pane" id="corp-matrix">
+    <div class="content-section">
+      <h2>The Employee Your Team Wants</h2>
+      <div class="section-divider"></div>
+      <div class="matrix-container">
+        <div class="matrix-row header"><div class="matrix-cell">Competency</div><div class="matrix-cell">What it looks like in me</div></div>
+        <div class="matrix-row"><div class="matrix-cell"><span class="highlight">Discipline & Delivery</span></div><div class="matrix-cell">99% on-time delivery rate. Never drops the ball. <span class="tag">Top of team</span></div></div>
+        <div class="matrix-row"><div class="matrix-cell"><span class="highlight">Data Interpretation</span></div><div class="matrix-cell">Designed reporting frameworks that reduced escalations by 70%. <span class="tag">Independently built</span></div></div>
+        <div class="matrix-row"><div class="matrix-cell"><span class="highlight">Cross-functional Work</span></div><div class="matrix-cell">Coordinates across product, design, ops, and marketing. <span class="tag">Scaled fast</span></div></div>
+        <div class="matrix-row"><div class="matrix-cell"><span class="highlight">Client-Facing Skills</span></div><div class="matrix-cell">Manages 10+ complex corporate accounts independently. <span class="tag">Above level</span></div></div>
+        <div class="matrix-row"><div class="matrix-cell"><span class="highlight">Event Organising</span></div><div class="matrix-cell">Organised 80+ events end-to-end. Everything from vendor to execution. <span class="tag">80+ events</span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="sub-pane" id="corp-ideal">
+    <div class="content-section">
+      <h2>Why I'm Not Perfect, But Ideal</h2>
+      <div class="section-divider"></div>
+      <div class="hire-box">
+        <div class="hire-col good"><h3>What you're actually hiring</h3><ul class="hire-list"><li>Built a ₹20Cr account management practice from scratch before 23.</li><li>Took feedback about over-relying on validation and completely transformed her working style.</li><li>Uses data to prevent problems, not just report them.</li><li>Mentors others while still growing herself.</li><li>High agency, high ownership, low drama.</li></ul></div>
+        <div class="hire-col real"><h3>What I'm still working on</h3><ul class="hire-list"><li>Early on I panicked during escalations. Worked through it but I own it.</li><li>Used to need validation on decisions I already knew the answer to. Behind me now.</li><li>I'm 22. 2 years of intentionally deep experience, not 8.</li><li>I'm ambitious and might push back respectfully on things that don't make sense.</li></ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="contact-section">
+    <p class="contact-eyebrow">Let's connect</p>
+    <h2 class="contact-heading">Want to work<br><span>together?</span></h2>
+    <div class="contact-links">
+      <a class="contact-link primary" href="mailto:anikaaaa08@gmail.com">✉️ anikaaaa08@gmail.com</a>
+      <div class="contact-divider"></div>
+      <a class="contact-link outline" href="mailto:anikaaaa08@gmail.com?subject=Let's Work Together">📬 Open Mailbox</a>
+    </div>
+  </div>
+</section>
+
+<!-- CREATIVE -->
+<section class="pane" id="pane-creative">
+  <div class="creative-hero">
+    <span class="badge">Lens: The Creative</span>
+    <h2 class="crtv-name">I don't just like brands.<br>I decode them.</h2>
+    <p class="crtv-meta">Audience-obsessed. Content-driven. Storytelling-first.</p>
+    <p class="body-text" style="max-width:680px;margin-top:1rem;">Since childhood, I've been that kid who remembered ad jingles before nursery rhymes. While others watched cartoons, I was studying why Cadbury's "Kuch Meetha Ho Jaye" worked, why KitKat's "Have a break" stuck. Brand strategy and campaign thinking come naturally, not because I studied them first, but because I've been decoding them my entire life.</p>
+  </div>
+  <div class="memory-strip">
+    <p class="memory-strip-label">📹 Content Creator at Heart</p>
+    <h3 class="memory-strip-heading">Every Moment Deserves<br>a Digital Memory.</h3>
+    <p>I love content. I love creating videos. It's like a personal ritual — every party, every event, every place I visit gets its own little film. A recap. A mood reel. A vibe summary. My way of saying: <em>this mattered, and here's why.</em></p>
+    <p>It's not just nostalgia. It's intentional storytelling. I notice light, I notice moments, I notice the stuff that most people scroll past. That same eye is what makes me dangerous in a creative brief.</p>
+    <div class="memory-frames">
+      <span class="frame-tag">🎉 Party Recaps</span><span class="frame-tag">✈️ Travel Reels</span><span class="frame-tag">🎊 Event Highlights</span><span class="frame-tag">📍 Place Diaries</span><span class="frame-tag">🎶 Mood Videos</span><span class="frame-tag">📸 Visual Storytelling</span>
+    </div>
+  </div>
+  <div class="content-section">
+    <h2>The Campaigns I Notice</h2>
+    <div class="section-divider"></div>
+    <div class="think-grid">
+      <div class="think-card" style="border-color:#c026d3;"><div class="think-num" style="color:rgba(192,38,211,0.15);">01</div><div class="think-text"><strong style="color:#c026d3;">McDonald's Collectibles</strong><br>Nostalgia-driven merchandise bundled with meals. Not just a Happy Meal, a collector's item.</div></div>
+      <div class="think-card" style="border-color:#7c3aed;"><div class="think-num" style="color:rgba(124,58,237,0.15);">02</div><div class="think-text"><strong style="color:#7c3aed;">Tira's Offline Strategy</strong><br>Opened in Koramangala and partnered with AB's Absolute Barbecues. Smart retail meets experiential.</div></div>
+      <div class="think-card" style="border-color:#2563eb;"><div class="think-num" style="color:rgba(37,99,235,0.15);">03</div><div class="think-text"><strong style="color:#2563eb;">Zomaland</strong><br>Annual branded festival positioning Zomato as more than a food app. They're a lifestyle brand.</div></div>
+      <div class="think-card" style="border-color:#c026d3;"><div class="think-num" style="color:rgba(192,38,211,0.15);">04</div><div class="think-text"><strong style="color:#c026d3;">The Classics</strong><br>Cadbury's "Kuch Meetha Ho Jaye," Center Fresh "Jeep Laplapay." Cultural moments, not just ads.</div></div>
+    </div>
+  </div>
+  <div class="content-section">
+    <h2>College Projects</h2>
+    <div class="section-divider"></div>
+    <div class="cv-grid">
+      <div class="cv-card" style="border-color:#7c3aed;"><div class="cv-card-label" style="color:#7c3aed;">College Project</div><div class="cv-card-title">Brand Strategy Analysis</div><div class="cv-card-sub">Deep-dive into brand positioning and market strategy</div><a href="https://www.canva.com/design/DAG_0vYAqH8/ZDWOsF0-0m8fgmGpSQNU4g/edit" target="_blank" style="display:inline-block;margin-top:0.75rem;font-family:var(--font-sans);font-size:0.75rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#7c3aed;text-decoration:none;border-bottom:1px solid #7c3aed;padding-bottom:2px;">View Project →</a></div>
+      <div class="cv-card" style="border-color:#2563eb;"><div class="cv-card-label" style="color:#2563eb;">College Project</div><div class="cv-card-title">Marketing Campaign Design</div><div class="cv-card-sub">End-to-end campaign development and execution strategy</div><a href="https://www.canva.com/design/DAHBDn4Nwik/bwtuKp6FhXW2fFL03e4gig/edit" target="_blank" style="display:inline-block;margin-top:0.75rem;font-family:var(--font-sans);font-size:0.75rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#2563eb;text-decoration:none;border-bottom:1px solid #2563eb;padding-bottom:2px;">View Project →</a></div>
+    </div>
+  </div>
+  <div class="contact-section">
+    <p class="contact-eyebrow">Let's connect</p>
+    <h2 class="contact-heading">Want to work<br><span>together?</span></h2>
+    <div class="contact-links">
+      <a class="contact-link primary" href="mailto:anikaaaa08@gmail.com">✉️ anikaaaa08@gmail.com</a>
+      <div class="contact-divider"></div>
+      <a class="contact-link outline" href="mailto:anikaaaa08@gmail.com?subject=Let's Work Together">📬 Open Mailbox</a>
+    </div>
+  </div>
+</section>
+
+<!-- HUMAN -->
+<section class="pane" id="pane-human">
+  <span class="badge" style="background:var(--lilac);color:#0a0a0a;">Lens: Human</span>
+  <p class="human-intro">Jammu girl. <em>Bangalore life.</em> First-generation hustler who figured it out along the way. Still figuring it out, honestly.</p>
+  <div class="content-section">
+    <h2 style="font-family:var(--font-display);font-size:clamp(1.8rem,4vw,2.8rem);color:var(--text);margin-bottom:0.25rem;">The Person Behind The Work</h2>
+    <div class="section-divider" style="background:var(--lilac);"></div>
+    <div class="think-grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:2rem;">
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--rose);">🏊‍♀️ National-Level Swimmer</strong><br>Seven years of competitive swimming. Discipline and endurance that show up everywhere.</div></div>
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--violet);">🏸 Badminton Obsessed</strong><br>Every evening after work, you'll find me on the court. My reset button.</div></div>
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--periwinkle);">🎉 The Event Planner</strong><br>Going on a trip with me? Sit back. I've got the itinerary, reservations, and backup plans.</div></div>
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--rose);">🎬 Digital Memory Keeper</strong><br>I create little video recaps of every party, every trip, every night out. A moving archive of all the good stuff.</div></div>
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--violet);">👗 Fashion Enthusiast</strong><br>Shopaholic, coffee lover, and someone who notices how brands present themselves. Because presentation is strategy.</div></div>
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--periwinkle);">🎲 The Game Master</strong><br>Catan. Mafia. Undercover. I turn any gathering into a game night.</div></div>
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--rose);">✈️ Can't Stop Traveling</strong><br>New places, new patterns, new inspiration. I need to move.</div></div>
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--violet);">🎨 Occasional Artist</strong><br>Sometimes I draw. And when I do, I convince myself I'm the greatest artist alive.</div></div>
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--periwinkle);">🎭 Loves Feeling Cinematic</strong><br>That main character energy? I chase it. Life should feel like a movie sometimes.</div></div>
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--rose);">🎭 Wants to Be Mysterious</strong><br>I love the idea of being mysterious. Problem is, I'm too expressive to pull it off.</div></div>
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--violet);">🎯 Details Observer</strong><br>I notice the smallest things. Tone shifts, design details, messaging changes. Blessing and a curse.</div></div>
+      <div class="think-card" style="border-color:var(--lilac);"><div class="think-text"><strong style="color:var(--periwinkle);">💭 Randomly Sentimental</strong><br>Old songs. Old chats. Random memories. Hit by nostalgia out of nowhere and I feel everything.</div></div>
+    </div>
+  </div>
+  <div class="contact-section">
+    <p class="contact-eyebrow">Let's connect</p>
+    <h2 class="contact-heading">Want to work<br><span>together?</span></h2>
+    <div class="contact-links">
+      <a class="contact-link primary" href="mailto:anikaaaa08@gmail.com">✉️ anikaaaa08@gmail.com</a>
+      <div class="contact-divider"></div>
+      <a class="contact-link outline" href="mailto:anikaaaa08@gmail.com?subject=Let's Work Together">📬 Open Mailbox</a>
+    </div>
+  </div>
+</section>
+
+<!-- STRATEGIST -->
+<section class="pane" id="pane-strategist">
+  <div class="corp-hero" data-watermark="THE STRATEGIST">
+    <span class="badge" style="background:linear-gradient(90deg,var(--periwinkle),var(--sky));">Lens: Strategist</span>
+    <h2 class="corp-name">The<br>Strategist.</h2>
+    <p class="corp-role">I don't just manage accounts. I build the systems that keep them healthy.</p>
+  </div>
+  <div class="content-section">
+    <h2>How I Build Strategy</h2>
+    <div class="section-divider" style="background:linear-gradient(90deg,var(--periwinkle),var(--sky),transparent);"></div>
+    <div class="think-grid">
+      <div class="think-card"><div class="think-num" style="color:rgba(79,110,247,0.2);">01</div><div class="think-text"><strong style="color:var(--periwinkle);">Reporting as strategy.</strong><br>I designed frameworks that turned CRM data into action plans. If a report doesn't change a decision, it's just noise.</div></div>
+      <div class="think-card"><div class="think-num" style="color:rgba(79,110,247,0.2);">02</div><div class="think-text"><strong style="color:var(--periwinkle);">Client to product pipeline.</strong><br>I don't just relay feedback. I diagnose patterns and feed insights to the product team in formats they can act on.</div></div>
+      <div class="think-card"><div class="think-num" style="color:rgba(79,110,247,0.2);">03</div><div class="think-text"><strong style="color:var(--periwinkle);">SOP rebuilds, not patches.</strong><br>When a process breaks repeatedly, I go back to first principles and rebuild it.</div></div>
+      <div class="think-card"><div class="think-num" style="color:rgba(79,110,247,0.2);">04</div><div class="think-text"><strong style="color:var(--periwinkle);">Proactive escalation management.</strong><br>Reduced escalations by 70% by building a system that saw them coming and removed the root cause.</div></div>
+    </div>
+  </div>
+  <div class="content-section">
+    <h2>How I Got Here: Three Phases</h2>
+    <div class="section-divider" style="background:linear-gradient(90deg,var(--periwinkle),var(--sky),transparent);"></div>
+    <ul class="timeline">
+      <li class="timeline-item" style="border-left-color:rgba(79,110,247,0.3);">
+        <p class="timeline-period" style="color:var(--periwinkle);">Phase 1: Foundation</p>
+        <p class="timeline-title">Learning to Think in Systems</p>
+        <ul class="timeline-bullets"><li>Onboarded into a high-stakes corporate vertical. Built early competencies in analytical thinking and stakeholder management.</li><li>Early challenge: panicking during escalations. Worked through it methodically with structured feedback.</li></ul>
+      </li>
+      <li class="timeline-item" style="border-left-color:rgba(79,110,247,0.3);">
+        <p class="timeline-period" style="color:var(--periwinkle);">Phase 2: Client Ownership</p>
+        <p class="timeline-title">From Backend Support to Front-Line Strategy</p>
+        <ul class="timeline-bullets"><li>Moved from data analysis to owning client conversations. Started diagnosing trends and recommending product adjustments.</li><li>Proactive interventions started preventing escalations before they happened.</li></ul>
+      </li>
+      <li class="timeline-item" style="border-left-color:rgba(79,110,247,0.3);padding-bottom:0;">
+        <p class="timeline-period" style="color:var(--periwinkle);">Phase 3: Full Autonomy</p>
+        <p class="timeline-title">Independent, Accountable, High-Impact</p>
+        <ul class="timeline-bullets"><li>Assigned full ownership of complex accounts. Manager's role shifted to supervisory oversight.</li><li>Mentored a new joiner while maintaining full account performance.</li></ul>
+      </li>
+    </ul>
+  </div>
+  <div class="contact-section">
+    <p class="contact-eyebrow">Let's connect</p>
+    <h2 class="contact-heading">Want to work<br><span>together?</span></h2>
+    <div class="contact-links">
+      <a class="contact-link primary" href="mailto:anikaaaa08@gmail.com">✉️ anikaaaa08@gmail.com</a>
+      <div class="contact-divider"></div>
+      <a class="contact-link outline" href="mailto:anikaaaa08@gmail.com?subject=Let's Work Together">📬 Open Mailbox</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  const cur=document.getElementById('cur'), ring=document.getElementById('ring');
+  let mx=0,my=0,rx=0,ry=0;
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+  function animCursor(){cur.style.left=mx+'px';cur.style.top=my+'px';rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animCursor);}
+  animCursor();
+  window.addEventListener('scroll',()=>document.getElementById('navbar').classList.toggle('scrolled',window.scrollY>40));
+  let activePane=null;
+  const accentMap={corp:'#d946a8',creative:'#c026d3',human:'#7c3aed',strategist:'#4f6ef7'};
+  const soundMap={corp:'chime',creative:'blip',human:'magic',strategist:'whoosh'};
+
+  function playSound(type){
+    try{
+      const ctx=new(window.AudioContext||window.webkitAudioContext)();
+      if(type==='chime'){
+        [523,659,784].forEach((freq,i)=>{
+          const o=ctx.createOscillator(),g=ctx.createGain();
+          o.type='sine';o.frequency.value=freq;
+          const t=ctx.currentTime+i*0.06;
+          g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.3,t+0.01);g.gain.exponentialRampToValueAtTime(0.001,t+0.5);
+          o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.5);
+        });
+      }
+      else if(type==='blip'){
+        const o=ctx.createOscillator(),g=ctx.createGain();
+        o.type='square';
+        o.frequency.setValueAtTime(220,ctx.currentTime);o.frequency.setValueAtTime(440,ctx.currentTime+0.04);o.frequency.setValueAtTime(660,ctx.currentTime+0.08);
+        g.gain.setValueAtTime(0.3,ctx.currentTime);g.gain.setValueAtTime(0,ctx.currentTime+0.12);
+        o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.12);
+      }
+      else if(type==='magic'){
+        [1046,1318,1568,2093].forEach((freq,i)=>{
+          const o=ctx.createOscillator(),g=ctx.createGain();
+          o.type='sine';o.frequency.value=freq;
+          const t=ctx.currentTime+i*0.05;
+          g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.25,t+0.02);g.gain.exponentialRampToValueAtTime(0.001,t+0.35);
+          o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.35);
+        });
+      }
+      else if(type==='whoosh'){
+        const len=ctx.sampleRate*0.25,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+        for(let i=0;i<len;i++){const p=i/len;d[i]=(Math.random()*2-1)*Math.sin(Math.PI*p)*0.8*Math.exp(-p*3.5);}
+        const src=ctx.createBufferSource();src.buffer=buf;
+        const f=ctx.createBiquadFilter();f.type='bandpass';
+        f.frequency.setValueAtTime(400,ctx.currentTime);f.frequency.exponentialRampToValueAtTime(3200,ctx.currentTime+0.1);f.frequency.exponentialRampToValueAtTime(800,ctx.currentTime+0.25);f.Q.value=0.8;
+        const g=ctx.createGain();g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(0.7,ctx.currentTime+0.04);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.25);
+        src.connect(f);f.connect(g);g.connect(ctx.destination);src.start();
+      }
+    }catch(e){}
+  }
+
+  function openPane(id){
+    playSound(soundMap[id]);
+    document.getElementById('hero').style.display='none';document.getElementById('lens-picker').style.display='none';
+    document.querySelectorAll('.pane').forEach(p=>p.classList.remove('visible'));
+    document.getElementById('pane-'+id).classList.add('visible');activePane=id;
+    document.getElementById('backBtn').classList.add('visible');window.scrollTo({top:0,behavior:'smooth'});
+    cur.style.background=accentMap[id];document.body.style.background=id==='creative'?'#fdf0ff':'';
+  }
+  function goBack(){
+    document.querySelectorAll('.pane').forEach(p=>p.classList.remove('visible'));
+    document.getElementById('hero').style.display='';document.getElementById('lens-picker').style.display='';
+    document.getElementById('backBtn').classList.remove('visible');document.body.style.background='';cur.style.background='';
+    activePane=null;document.getElementById('lens-picker').scrollIntoView({behavior:'smooth'});
+  }
+  function switchTab(pane,sub){
+    document.querySelectorAll('#pane-'+pane+' .sub-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('#pane-'+pane+' .sub-pane').forEach(p=>p.classList.remove('visible'));
+    document.getElementById(pane+'-'+sub).classList.add('visible');event.target.classList.add('active');
+  }
+  const backBtn=document.getElementById('backBtn');
+  backBtn.addEventListener('mouseover',()=>{backBtn.style.color=accentMap[activePane]||'#d946a8';});
+  backBtn.addEventListener('mouseout',()=>{backBtn.style.color='';});
+</script>
+</body>
+</html>
